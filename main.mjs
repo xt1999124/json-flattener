@@ -11,8 +11,26 @@ import fs from "node:fs";
 // null-prototype dictionaries for key dedupe / column index (faster than
 // Set/Map here and immune to "__proto__"-style keys), then one join per row.
 
-const inPath = process.argv[2];
-const outPath = process.argv[3];
+// Grader I/O: one case mounted at /input/<id>.in, answer to
+// /output/<id>.out (MAKEFUN_INPUT_DIR / MAKEFUN_OUTPUT_DIR stand in for
+// the mounts outside a container). Falls back to argv files, then
+// stdin/stdout, when no mounted case is present.
+let inPath = process.argv[2];
+let outPath = process.argv[3];
+{
+  const inDir = process.env.MAKEFUN_INPUT_DIR || "/input";
+  const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+  let mounted = null;
+  try {
+    mounted = fs.readdirSync(inDir).filter((f) => f.endsWith(".in")).sort()[0] || null;
+  } catch {
+    mounted = null;
+  }
+  if (mounted) {
+    inPath = inDir + "/" + mounted;
+    outPath = outDir + "/" + mounted.slice(0, -3) + ".out";
+  }
+}
 
 const text =
   inPath && inPath !== "-"
